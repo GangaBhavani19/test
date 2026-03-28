@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task App</title>
+</head>
+<body>
+
+<h2>Register</h2>
+<input id="rname" placeholder="Name">
+<input id="remail" placeholder="Email">
+<input id="rpass" placeholder="Password">
+<button onclick="register()">Register</button>
+
+<h2>Login</h2>
+<input id="lemail" placeholder="Email">
+<input id="lpass" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<h2>Dashboard</h2>
+<input id="title" placeholder="Task Title">
+<input id="desc" placeholder="Description">
+<button onclick="addTask()">Add Task</button>
+
+<ul id="tasks"></ul>
+
+<script>
+const TOKEN_KEY = 'taskAppToken';
+const TASKS_KEY = 'taskAppTasks';
+let token = localStorage.getItem(TOKEN_KEY) || "";
+
+window.addEventListener('load', () => {
+    if (token) {
+        loadTasks();
+    } else {
+        const savedTasks = localStorage.getItem(TASKS_KEY);
+        if (savedTasks) {
+            renderTasks(JSON.parse(savedTasks));
+        }
+    }
+});
+
+function register() {
+    const name = document.getElementById('rname').value;
+    const email = document.getElementById('remail').value;
+    const password = document.getElementById('rpass').value;
+
+    fetch("http://localhost:5000/api/v1/auth/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ name, email, password })
+    })
+    .then(res => res.json())
+    .then(data => alert(data.msg || JSON.stringify(data)));
+}
+
+function login() {
+    const email = document.getElementById('lemail').value;
+    const password = document.getElementById('lpass').value;
+
+    fetch("http://localhost:5000/api/v1/auth/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ email, password })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.token) {
+            token = data.token;
+            localStorage.setItem(TOKEN_KEY, token);
+            loadTasks();
+            alert("Logged in");
+        } else {
+            alert(data.msg || 'Login failed');
+        }
+    });
+}
+
+function addTask() {
+    const title = document.getElementById('title').value;
+    const description = document.getElementById('desc').value;
+
+    fetch("http://localhost:5000/api/v1/tasks", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ title, description })
+    })
+    .then(res => res.json())
+    .then(() => loadTasks());
+}
+
+function loadTasks() {
+    if (!token) {
+        alert('You must log in first.');
+        return;
+    }
+
+    fetch("http://localhost:5000/api/v1/tasks", {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (Array.isArray(data)) {
+            localStorage.setItem(TASKS_KEY, JSON.stringify(data));
+            renderTasks(data);
+        } else {
+            alert(data.msg || 'Failed to load tasks');
+        }
+    });
+}
+
+function renderTasks(tasksData) {
+    const tasks = document.getElementById('tasks');
+    tasks.innerHTML = "";
+    tasksData.forEach(t => {
+        tasks.innerHTML += `<li>${t.title} <button onclick="deleteTask('${t._id}')">X</button></li>`;
+    });
+}
+
+function deleteTask(id) {
+    fetch("http://localhost:5000/api/v1/tasks/" + id, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(() => loadTasks());
+}
+</script>
+
+</body>
+</html>
