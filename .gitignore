@@ -1,0 +1,7 @@
+node_modules/
+frontend/frontend/node_modules/
+.env
+.DS_Store
+status_info.txt
+frontend/frontend/.git_backup
+
